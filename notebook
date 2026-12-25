@@ -1,1 +1,60 @@
 
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import r2_score, mean_absolute_error
+
+# 1. Generate Realistic Industrial Process & Economic Data (1,000 shifts)
+np.random.seed(42)
+n = 1000
+temp_c = np.random.uniform(320, 460, n)          # Reactor Temperature (°C)
+pressure_bar = np.random.uniform(15, 45, n)     # Operating Pressure (bar)
+feed_purity = np.random.uniform(0.85, 0.99, n)  # Raw Material Purity (%)
+energy_cost = np.random.uniform(45, 110, n)     # Electricity/Steam ($/MWh)
+product_price = np.random.uniform(850, 1350, n) # Market Selling Price ($/ton)
+
+# Kinetics-inspired conversion yield (%) with thermal degradation penalty above 410°C
+optimal_temp = 405
+yield_pct = (
+    78
+    + 0.25 * (pressure_bar - 15)
+    + 18 * (feed_purity - 0.85)
+    - 0.0045 * (temp_c - optimal_temp) ** 2
+    + np.random.normal(0, 1.2, n)
+)
+yield_pct = np.clip(yield_pct, 40, 98)
+
+# Net Operating Profit ($/hr) = Revenue - Raw Material - Energy Penalty
+throughput_tons_hr = 10.0
+revenue = throughput_tons_hr * (yield_pct / 100) * product_price
+opex = (throughput_tons_hr * 520) + (0.18 * temp_c + 1.4 * pressure_bar) * (energy_cost / 50)
+net_margin_hr = revenue - opex
+
+df = pd.DataFrame({
+    "temp_c": temp_c, "pressure_bar": pressure_bar, "feed_purity": feed_purity,
+    "energy_cost": energy_cost, "product_price": product_price,
+    "yield_pct": yield_pct, "net_margin_hr": net_margin_hr
+})
+
+# 2. Train Predictive Surrogate Model
+X = df[["temp_c", "pressure_bar", "feed_purity", "energy_cost", "product_price"]]
+y = df["net_margin_hr"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+model = RandomForestRegressor(n_estimators=120, random_state=42)
+model.fit(X_train, y_train)
+preds = model.predict(X_test)
+
+print(f"Model R² Score: {r2_score(y_test, preds):.3f} | MAE: ${mean_absolute_error(y_test, preds):.2f}/hr")
+
+# 3. Plot Temperature vs. Net Economic Margin
+plt.figure(figsize=(8, 4))
+plt.scatter(df["temp_c"], df["net_margin_hr"], alpha=0.35, c=df["energy_cost"], cmap="viridis")
+plt.colorbar(label="Energy Cost ($/MWh)")
+plt.title("Reactor Temperature vs. Hourly Net Economic Margin")
+plt.xlabel("Reactor Temperature (°C)")
+plt.ylabel("Net Margin ($/hr)")
+plt.grid(True, alpha=0.3)
+plt.show()

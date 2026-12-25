@@ -8,7 +8,6 @@ import numpy as np
 import plotly.express as px
 from src.engine import generate_plant_data, train_surrogate_models
 
-
 st.set_page_config(page_title="Techno-Economic Reactor Pilot", layout="wide")
 st.title("🏭 Techno-Economic Process & Margin Optimizer")
 st.caption("End-to-End Pilot: Coupling Chemical Reactor Kinetics with Real-Time Market Economics")
@@ -53,4 +52,3 @@ fig = px.line(sweep_df, x="temp_c", y="Predicted Margin ($/hr)",
               title="Real-Time Economic Sensitivity Across Reactor Temperatures")
 fig.add_vline(x=temp, line_dash="dash", line_color="red", annotation_text="Current Setpoint")
 st.plotly_chart(fig, use_container_width=True)
-

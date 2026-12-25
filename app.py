@@ -1,8 +1,13 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
 from src.engine import generate_plant_data, train_surrogate_models
+
 
 st.set_page_config(page_title="Techno-Economic Reactor Pilot", layout="wide")
 st.title("🏭 Techno-Economic Process & Margin Optimizer")
